@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PostgreSQL Connection Pooling — Full Lesson Summary</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .code-font {
+      font-family: 'JetBrains+Mono', monospace;
+    }
+    .slide { display: none; }
+    .slide.active { display: block; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-between p-4 md:p-8">
+
+  <main class="max-w-4xl w-full mx-auto bg-slate-800/50 backdrop-blur-md border border-slate-700/50 rounded-2xl shadow-2xl p-6 md:p-10 flex-1 flex flex-col justify-between minimal-container">
+    
+    <div class="flex items-center justify-between mb-8 pb-4 border-b border-slate-700/50">
+      <div class="flex gap-2" id="dot-container">
+        </div>
+      <span class="text-xs font-semibold tracking-wider text-slate-400 uppercase bg-slate-800 px-3 py-1 rounded-full border border-slate-700" id="ctr">1 / 6</span>
+    </div>
+
+    <div class="slide active" id="s0">
+      <span class="inline-block text-xs font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-3 py-1 rounded-full mb-4">lesson 1 — the terminology fix</span>
+      <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">It's connection pooling, not polling</h2>
+      <p class="text-slate-400 text-sm md:text-base mb-8">The first thing a senior corrects. These are completely different concepts.</p>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="bg-slate-800 border border-slate-700 p-5 rounded-xl">
+          <div class="text-xs font-semibold text-rose-400 uppercase tracking-wider mb-1">Polling</div>
+          <div class="text-base font-medium text-white">Repeatedly checking for something</div>
+          <div class="text-xs text-slate-400 mt-2 code-font">check → check → check (repeated pinging)</div>
+        </div>
+        <div class="bg-slate-800 border border-slate-700 p-5 rounded-xl">
+          <div class="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-1">Pooling</div>
+          <div class="text-base font-medium text-white">Reusing a managed set of resources</div>
+          <div class="text-xs text-slate-400 mt-2 code-font">borrow → use → return (fixed set)</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/60 rounded-xl p-4 mb-6 border border-slate-800 flex flex-col sm:flex-row items-center justify-around text-center gap-4 text-xs font-medium">
+        <div class="text-rose-400 px-4 py-2 bg-rose-500/5 border border-rose-500/10 rounded-lg w-32">Polling</div>
+        <div class="text-slate-500 flex items-center gap-2">
+          <span>───</span> <span class="code-font text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-400">NOT THE SAME THING</span> <span>───►</span>
+        </div>
+        <div class="text-emerald-400 px-4 py-2 bg-emerald-500/5 border border-emerald-500/10 rounded-lg w-32">Pooling</div>
+      </div>
+
+      <div class="bg-slate-800/80 border-l-4 border-cyan-500 p-4 rounded-r-xl">
+        <p class="text-sm text-slate-300 leading-relaxed">
+          <strong class="text-white font-semibold">What we're talking about:</strong> connection pooling — keeping a small set of pre-opened database connections and reusing them across many requests, instead of opening and closing one per request.
+        </p>
+      </div>
+    </div>
+
+    <div class="slide" id="s1">
+      <span class="inline-block text-xs font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-3 py-1 rounded-full mb-4">lesson 2 — why this problem exists</span>
+      <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">The fundamental mismatch</h2>
+      <p class="text-slate-400 text-sm md:text-base mb-8">Postgres and the modern web were designed for completely different worlds.</p>
+      
+      <div class="space-y-4 mb-6">
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-rose-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm md:text-base text-slate-300"><strong class="text-white font-semibold">Postgres design (1980s):</strong> every connection forks a real OS process — heavy, 5–10 MB each, slow to create (20–100ms), hard limit of 100 by default.</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-rose-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm md:text-base text-slate-300"><strong class="text-white font-semibold">Modern web reality:</strong> thousands of tiny requests per second, each lasting ~50ms. Opening a new connection per request means the DB spends all its energy on process creation, not queries.</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/80 border-l-4 border-amber-500 p-4 rounded-r-xl mb-6">
+        <p class="text-sm text-slate-300 leading-relaxed">
+          <strong class="text-white font-semibold">The restaurant analogy:</strong> Postgres requires a dedicated waiter hired on the spot for every single customer. The modern web sends 1,000 customers per second. The restaurant collapses — not from cooking, but from endless hiring and firing.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-800 border border-slate-700 p-4 rounded-xl">
+          <div class="text-xs text-slate-400 font-medium uppercase mb-1">Naive approach</div>
+          <div class="text-sm text-white font-semibold">open → query → close</div>
+          <div class="text-xs text-rose-400 mt-1">50ms overhead × 1000 req/s = collapse</div>
+        </div>
+        <div class="bg-slate-800 border border-slate-700 p-4 rounded-xl">
+          <div class="text-xs text-slate-400 font-medium uppercase mb-1">Why raising max_connections fails</div>
+          <div class="text-sm text-white font-semibold">10k conns = 100 GB RAM just to exist.</div>
+          <div class="text-xs text-slate-400 mt-1">More waiters don't add more stoves.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide" id="s2">
+      <span class="inline-block text-xs font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-3 py-1 rounded-full mb-4">lesson 3 — how pooling works</span>
+      <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">The pool lifecycle</h2>
+      <p class="text-slate-400 text-sm md:text-base mb-6">A pool keeps N connections permanently open. Requests borrow one, run the query, then return it.</p>
+      
+      <div class="bg-slate-900/80 rounded-xl p-6 border border-slate-700/50 mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="bg-slate-800 border border-slate-600 px-4 py-3 rounded-lg text-center w-full md:w-auto">
+          <div class="text-xs text-slate-400 uppercase">Incoming</div>
+          <div class="text-sm font-bold text-white">Request</div>
+        </div>
+        
+        <div class="text-cyan-400 text-xs font-semibold uppercase animate-pulse flex flex-col items-center">
+          <span>borrow ➔</span>
+        </div>
+
+        <div class="bg-slate-800/90 border-2 border-dashed border-blue-500/50 rounded-xl p-4 flex-1 w-full">
+          <div class="text-[10px] text-blue-400 font-bold uppercase tracking-wider text-center mb-3">Connection Pool</div>
+          <div class="grid grid-cols-2 gap-2 text-xs text-center">
+            <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 py-2 rounded font-medium">idle #1</div>
+            <div class="bg-amber-500/20 border border-amber-500/40 text-amber-300 py-2 rounded font-medium animate-pulse">in use #2</div>
+            <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 py-2 rounded font-medium">idle #3</div>
+            <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 py-2 rounded font-medium">idle #4</div>
+          </div>
+        </div>
+
+        <div class="text-purple-400 text-xs font-semibold uppercase flex flex-col items-center">
+          <span>➔ query</span>
+        </div>
+
+        <div class="bg-purple-900/30 border border-purple-500/30 px-5 py-3 rounded-lg text-center w-full md:w-auto">
+          <div class="text-xs text-purple-300 uppercase">Database</div>
+          <div class="text-sm font-bold text-purple-200">PostgreSQL</div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm text-slate-300"><strong class="text-white font-semibold">Key insight:</strong> the expensive part (fork a process) happens once at startup. Requests pay ~0ms to borrow an already-warm connection.</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-amber-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm text-slate-300"><strong class="text-white font-semibold">The bottleneck is intentional:</strong> if all connections are in use, new requests queue. This is the system working correctly — capping how many real Postgres processes ever exist.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide" id="s1">
+      <span class="inline-block text-xs font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-3 py-1 rounded-full mb-4">lesson 4 — two kinds of pooling</span>
+      <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">In-process vs external pooling</h2>
+      <p class="text-slate-400 text-sm md:text-base mb-8">The distinction that separates senior from mid-level thinking.</p>
+      
+      <div class="space-y-4 mb-6">
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-amber-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm text-slate-300"><strong class="text-white font-semibold">In-process (pg.Pool, HikariCP, SQLAlchemy):</strong> the pool lives inside your app. Works great for a single instance. Trap: 20 app instances × 20 pool size = 400 connections demanded against a 100-connection DB.</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm text-slate-300"><strong class="text-white font-semibold">External (PgBouncer, RDS Proxy):</strong> a separate process sits between your app and Postgres. Multiplexes 400 app connections down to 25 real Postgres connections. Decouples "what the app thinks" from "what the DB pays for."</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
+        <div class="bg-slate-700/40 px-4 py-2.5 border-b border-slate-700 text-xs font-bold uppercase tracking-wider text-slate-200">
+          PgBouncer modes — know the tradeoffs
+        </div>
+        <div class="divide-y divide-slate-700/60 text-sm">
+          <div class="p-3 sm:flex gap-4">
+            <span class="font-semibold text-cyan-400 w-28 inline-block mb-1 sm:mb-0 code-font">Session</span>
+            <span class="text-slate-300 flex-1">Connection returned when client disconnects. Safest, lowest reuse.</span>
+          </div>
+          <div class="p-3 sm:flex gap-4">
+            <span class="font-semibold text-cyan-400 w-28 inline-block mb-1 sm:mb-0 code-font">Transaction</span>
+            <span class="text-slate-300 flex-1">Returned after each transaction. Best balance — most common choice.</span>
+          </div>
+          <div class="p-3 sm:flex gap-4">
+            <span class="font-semibold text-cyan-400 w-28 inline-block mb-1 sm:mb-0 code-font">Statement</span>
+            <span class="text-slate-300 flex-1">Returned after every statement. Max reuse, but breaks prepared statements, SET, temp tables, LISTEN.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide" id="s4">
+      <span class="inline-block text-xs font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-3 py-1 rounded-full mb-4">lesson 5 — keep connections alive</span>
+      <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">Three problems, three defenses</h2>
+      <p class="text-slate-400 text-sm md:text-base mb-6">Keeping connections alive splits into three separate problems — each has its own fix.</p>
+      
+      <div class="space-y-3 mb-6">
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm text-slate-300"><strong class="text-white font-semibold">Keep the pool populated:</strong> set a <code class="code-font bg-slate-900 px-1 py-0.5 rounded text-cyan-400 text-xs">min</code> value (e.g. 2–5) so the pool always holds a few warm connections ready, even during quiet periods.</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm text-slate-300"><strong class="text-white font-semibold">Keep each connection healthy:</strong> enable <code class="code-font bg-slate-900 px-1 py-0.5 rounded text-cyan-400 text-xs">isValid()</code> or a <code class="code-font bg-slate-900 px-1 py-0.5 rounded text-cyan-400 text-xs">validationQuery: 'SELECT 1'</code> so a borrowed connection is verified before use, not trusted blindly.</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm text-slate-300"><strong class="text-white font-semibold">Stop silent death from middleboxes:</strong> firewalls and load balancers kill idle TCP connections silently. Enable TCP keepalives (<code class="code-font bg-slate-900 px-1 py-0.5 rounded text-cyan-400 text-xs">keepAlive: true</code> on the client, <code class="code-font bg-slate-900 px-1 py-0.5 rounded text-cyan-400 text-xs">tcp_keepalives_idle</code> on the server) to send tiny keep-alive pings.</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/80 border-l-4 border-emerald-500 p-4 rounded-r-xl mb-6">
+        <p class="text-sm text-slate-300 leading-relaxed">
+          <strong class="text-white font-semibold">The most important trick — maxLifetime:</strong> set it shorter than any external timeout (firewall, load balancer, DB). You retire connections on your own schedule before anything else gets the chance to kill them. That's the whole secret.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-800 border border-slate-700 p-4 rounded-xl">
+          <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-2">Typical config values</div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="bg-slate-900 border border-slate-700 px-2 py-0.5 rounded text-xs text-slate-300 font-medium">min: 2–5</span>
+            <span class="bg-slate-900 border border-slate-700 px-2 py-0.5 rounded text-xs text-slate-300 font-medium">max: 10–20</span>
+            <span class="bg-slate-900 border border-slate-700 px-2 py-0.5 rounded text-xs text-slate-300 font-medium">maxLifetime: 30min</span>
+            <span class="bg-slate-900 border border-slate-700 px-2 py-0.5 rounded text-xs text-slate-300 font-medium">idleTimeout: 10min</span>
+            <span class="bg-slate-900 border border-slate-700 px-2 py-0.5 rounded text-xs text-slate-300 font-medium text-emerald-400">keepAlive: true</span>
+          </div>
+        </div>
+        <div class="bg-slate-800 border border-slate-700 p-4 rounded-xl">
+          <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-2">Layer that kills connections silently</div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded text-xs text-rose-300">NAT gateway</span>
+            <span class="bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded text-xs text-rose-300">Cloud LB</span>
+            <span class="bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded text-xs text-rose-300">Firewall</span>
+            <span class="bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded text-xs text-rose-300">DB restart</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide" id="s5">
+      <span class="inline-block text-xs font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-3 py-1 rounded-full mb-4">lesson 6 — your codebase responsibility</span>
+      <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">What you actually write vs configure</h2>
+      <p class="text-slate-400 text-sm md:text-base mb-6">Almost everything is configuration. Your one coding job is: create one pool at startup, reuse it everywhere.</p>
+      
+      <div class="space-y-3 mb-4">
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-rose-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm text-slate-300"><strong class="text-white font-semibold">Wrong — never do this:</strong> creating a new connection or pool per request. This completely defeats pooling — you're back to hiring a waiter per customer.</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 mt-2 flex-shrink-0"></span>
+          <p class="text-sm text-slate-300"><strong class="text-white font-semibold">Right — one pool, created once at startup:</strong></p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 rounded-xl p-4 border border-slate-700/80 shadow-inner text-xs md:text-sm code-font leading-relaxed text-slate-300 overflow-x-auto mb-6">
+        <span class="text-slate-500">// created ONCE at module load — never inside a request handler</span><br>
+        <span class="text-purple-400">const</span> pool = <span class="text-purple-400">new</span> <span class="text-amber-300">Pool</span>({<br>
+        &nbsp;&nbsp;min: <span class="text-orange-400">2</span>, max: <span class="text-orange-400">10</span>,<br>
+        &nbsp;&nbsp;idleTimeoutMillis: <span class="text-orange-400">30000</span>,<br>
+        &nbsp;&nbsp;maxLifetimeSeconds: <span class="text-orange-400">1800</span>,<br>
+        &nbsp;&nbsp;keepAlive: <span class="text-emerald-400">true</span><br>
+        });<br><br>
+        <span class="text-slate-500">// everywhere else: just borrow and return</span><br>
+        <span class="text-purple-400">const</span> result = <span class="text-purple-400">await</span> pool.<span class="text-blue-400">query</span>(<span class="text-cyan-300">'SELECT ...'</span>);
+      </div>
+
+      <div class="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden text-xs md:text-sm">
+        <div class="divide-y divide-slate-700/60">
+          <div class="p-2.5 flex items-center justify-between">
+            <span class="font-medium text-white">Create one shared pool</span>
+            <span class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded text-xs font-semibold">your code (most important)</span>
+          </div>
+          <div class="p-2.5 flex items-center justify-between">
+            <span class="font-medium text-white">min, max, timeouts, keepAlive</span>
+            <span class="bg-amber-500/10 border border-amber-500/30 text-amber-400 px-2 py-0.5 rounded text-xs font-semibold">config flags</span>
+          </div>
+          <div class="p-2.5 flex items-center justify-between">
+            <span class="font-medium text-white">SELECT 1 health check</span>
+            <span class="bg-amber-500/10 border border-amber-500/30 text-amber-400 px-2 py-0.5 rounded text-xs font-semibold">config flag (often automatic)</span>
+          </div>
+          <div class="p-2.5 flex items-center justify-between">
+            <span class="font-medium text-white">TCP keepalives, PgBouncer</span>
+            <span class="bg-slate-700 text-slate-300 px-2 py-0.5 rounded text-xs font-semibold">infrastructure layer</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between mt-8 pt-4 border-t border-slate-700/50">
+      <button class="px-4 py-2 text-sm font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl transition duration-150 flex items-center gap-1.5" onclick="prev()">
+        ← Prev
+      </button>
+      <button class="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-lg shadow-blue-600/10 transition duration-150 flex items-center gap-1.5" onclick="next()">
+        Next →
+      </button>
+    </div>
+
+  </main>
+
+  <script>
+    let cur = 0;
+    const total = 6;
+
+    // Dynamically render semantic dots setup on load
+    const dotContainer = document.getElementById('dot-container');
+    for (let i = 0; i < total; i++) {
+      const dot = document.createElement('button');
+      dot.className = `w-2.5 h-2.5 rounded-full border transition-all duration-200 ${i === 0 ? 'bg-cyan-400 border-cyan-400 w-6' : 'bg-slate-600 border-slate-700'}`;
+      dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+      dot.onclick = () => go(i);
+      dotContainer.appendChild(dot);
+    }
+
+    function go(n) {
+      document.querySelectorAll('.slide').forEach((s, i) => {
+        s.classList.toggle('active', i === n);
+      });
+      
+      // Update custom stylized navigation indicators
+      const dots = dotContainer.children;
+      for (let i = 0; i < dots.length; i++) {
+        if (i === n) {
+          dots[i].className = "w-2.5 h-2.5 rounded-full border transition-all duration-200 bg-cyan-400 border-cyan-400 w-6";
+        } else {
+          dots[i].className = "w-2.5 h-2.5 rounded-full border transition-all duration-200 bg-slate-600 border-slate-700";
+        }
+      }
+      
+      document.getElementById('ctr').textContent = (n + 1) + ' / ' + total;
+      cur = n;
+    }
+
+    function next() { go((cur + 1) % total); }
+    function prev() { go((cur - 1 + total) % total); }
+
+    // Optional keyboard navigation compatibility rules
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') next();
+      if (e.key === 'ArrowLeft') prev();
+    });
+  </script>
+</body>
+</html>
