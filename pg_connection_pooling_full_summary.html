@@ -1,0 +1,176 @@
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+body{font-family:var(--font-sans)}
+.wrap{padding:1rem 0}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:1.25rem;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;border:0.5px solid var(--color-border-secondary);background:transparent;cursor:pointer;transition:background .2s}
+.dot.active{background:var(--color-text-secondary)}
+.btn{font-size:13px;color:var(--color-text-secondary);background:transparent;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:5px 14px;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--color-background-secondary)}
+.spacer{flex:1}
+.slide{display:none}
+.slide.active{display:block}
+.tag{display:inline-block;font-size:11px;font-weight:500;padding:2px 10px;border-radius:20px;margin-bottom:10px;background:var(--color-background-info);color:var(--color-text-info)}
+h2{font-size:17px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px}
+.sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:16px;line-height:1.6}
+.key-box{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:12px 16px;margin-bottom:10px;border:0.5px solid var(--color-border-tertiary)}
+.key-box p{font-size:13px;color:var(--color-text-secondary);line-height:1.6}
+.key-box strong{color:var(--color-text-primary);font-weight:500}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.card{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 14px}
+.card .label{font-size:11px;color:var(--color-text-tertiary);margin-bottom:3px}
+.card .val{font-size:13px;color:var(--color-text-primary);font-weight:500}
+.chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;margin:2px 2px 0 0;border:0.5px solid var(--color-border-secondary);color:var(--color-text-secondary)}
+.chip.good{background:var(--color-background-success);color:var(--color-text-success);border-color:transparent}
+.chip.bad{background:var(--color-background-danger);color:var(--color-text-danger);border-color:transparent}
+.chip.warn{background:var(--color-background-warning);color:var(--color-text-warning);border-color:transparent}
+.row-item{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.icon-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px;background:var(--color-text-secondary)}
+.icon-dot.g{background:var(--color-text-success)}
+.icon-dot.r{background:var(--color-text-danger)}
+.icon-dot.a{background:var(--color-text-warning)}
+.row-item p{font-size:13px;color:var(--color-text-secondary);line-height:1.55}
+.row-item strong{color:var(--color-text-primary);font-weight:500}
+table.cfg{width:100%;font-size:12px;border-collapse:collapse}
+table.cfg td{padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:top}
+table.cfg td:first-child{color:var(--color-text-primary);font-weight:500;font-family:var(--font-mono);white-space:nowrap;width:40%}
+table.cfg td:last-child{color:var(--color-text-secondary)}
+.counter{font-size:12px;color:var(--color-text-tertiary);margin-left:auto}
+</style>
+<div class="wrap">
+<h2 class="sr-only">PostgreSQL connection pooling — full lesson summary, six slides</h2>
+<div class="nav">
+  <div class="dot active" onclick="go(0)"></div>
+  <div class="dot" onclick="go(1)"></div>
+  <div class="dot" onclick="go(2)"></div>
+  <div class="dot" onclick="go(3)"></div>
+  <div class="dot" onclick="go(4)"></div>
+  <div class="dot" onclick="go(5)"></div>
+  <span class="spacer"></span>
+  <span class="counter" id="ctr">1 / 6</span>
+  <button class="btn" onclick="prev()">← prev</button>
+  <button class="btn" onclick="next()">next →</button>
+</div>
+
+<div class="slide active" id="s0">
+  <div class="tag">lesson 1 — the terminology fix</div>
+  <h2>It's connection pooling, not polling</h2>
+  <div class="sub">The first thing a senior corrects. These are completely different concepts.</div>
+  <div class="grid2">
+    <div class="card"><div class="label">Polling</div><div class="val">Repeatedly checking for something</div></div>
+    <div class="card"><div class="label">Pooling</div><div class="val">Reusing a managed set of resources</div></div>
+  </div>
+  <div class="key-box"><p><strong>What we're talking about:</strong> connection pooling — keeping a small set of pre-opened database connections and reusing them across many requests, instead of opening and closing one per request.</p></div>
+  <svg width="100%" viewBox="0 0 680 130" role="img"><title>Polling vs pooling</title><desc>Polling repeatedly checks; pooling reuses a fixed set.</desc>
+  <defs><marker id="a0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+  <g class="c-red"><rect x="40" y="20" width="130" height="40" rx="8" stroke-width="0.5"/><text class="th" x="105" y="40" text-anchor="middle" dominant-baseline="central">polling</text></g>
+  <text class="ts" x="105" y="80" text-anchor="middle">check → check → check</text>
+  <text class="ts" x="105" y="100" text-anchor="middle">repeated pinging</text>
+  <g class="c-teal"><rect x="510" y="20" width="130" height="40" rx="8" stroke-width="0.5"/><text class="th" x="575" y="40" text-anchor="middle" dominant-baseline="central">pooling</text></g>
+  <text class="ts" x="575" y="80" text-anchor="middle">borrow → use → return</text>
+  <text class="ts" x="575" y="100" text-anchor="middle">reuse a fixed set</text>
+  <line x1="180" y1="40" x2="498" y2="40" class="arr" marker-end="url(#a0)" stroke-dasharray="4 4"/>
+  <text class="ts" x="340" y="34" text-anchor="middle">not the same thing</text>
+  </svg>
+</div>
+
+<div class="slide" id="s1">
+  <div class="tag">lesson 2 — why this problem exists</div>
+  <h2>The fundamental mismatch</h2>
+  <div class="sub">Postgres and the modern web were designed for completely different worlds.</div>
+  <div class="row-item"><div class="icon-dot r"></div><p><strong>Postgres design (1980s):</strong> every connection forks a real OS process — heavy, 5–10 MB each, slow to create (20–100ms), hard limit of 100 by default.</p></div>
+  <div class="row-item"><div class="icon-dot r"></div><p><strong>Modern web reality:</strong> thousands of tiny requests per second, each lasting ~50ms. Opening a new connection per request means the DB spends all its energy on process creation, not queries.</p></div>
+  <div class="key-box"><p><strong>The restaurant analogy:</strong> Postgres requires a dedicated waiter hired on the spot for every single customer. The modern web sends 1,000 customers per second. The restaurant collapses — not from cooking, but from endless hiring and firing.</p></div>
+  <div class="grid2">
+    <div class="card"><div class="label">Naive approach</div><div class="val">open → query → close<br><span style="font-size:11px;color:var(--color-text-tertiary)">50ms overhead × 1000 req/s = collapse</span></div></div>
+    <div class="card"><div class="label">Why raising max_connections fails</div><div class="val">10k conns = 100 GB RAM just to exist. More waiters don't add more stoves.</div></div>
+  </div>
+</div>
+
+<div class="slide" id="s2">
+  <div class="tag">lesson 3 — how pooling works</div>
+  <h2>The pool lifecycle</h2>
+  <div class="sub">A pool keeps N connections permanently open. Requests borrow one, run the query, then return it.</div>
+  <svg width="100%" viewBox="0 0 680 200" role="img"><title>Pool lifecycle</title><desc>Request borrows a connection, runs query on Postgres, returns connection to idle set.</desc>
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+  <g class="c-gray"><rect x="30" y="78" width="110" height="44" rx="8" stroke-width="0.5"/><text class="th" x="85" y="100" text-anchor="middle" dominant-baseline="central">Request</text></g>
+  <line x1="140" y1="100" x2="188" y2="100" class="arr" marker-end="url(#a2)"/>
+  <text class="ts" x="164" y="92" text-anchor="middle">borrow</text>
+  <g class="c-blue"><rect x="190" y="20" width="310" height="160" rx="12" stroke-width="0.5"/>
+  <text class="th" x="345" y="44" text-anchor="middle" dominant-baseline="central">Connection pool</text></g>
+  <g class="c-teal"><rect x="210" y="68" width="120" height="36" rx="6" stroke-width="0.5"/><text class="th" x="270" y="86" text-anchor="middle" dominant-baseline="central">idle #1</text></g>
+  <g class="c-amber"><rect x="210" y="114" width="120" height="36" rx="6" stroke-width="0.5"/><text class="th" x="270" y="132" text-anchor="middle" dominant-baseline="central">in use #2</text></g>
+  <g class="c-teal"><rect x="358" y="68" width="120" height="36" rx="6" stroke-width="0.5"/><text class="th" x="418" y="86" text-anchor="middle" dominant-baseline="central">idle #3</text></g>
+  <g class="c-teal"><rect x="358" y="114" width="120" height="36" rx="6" stroke-width="0.5"/><text class="th" x="418" y="132" text-anchor="middle" dominant-baseline="central">idle #4</text></g>
+  <line x1="500" y1="100" x2="548" y2="100" class="arr" marker-end="url(#a2)"/>
+  <text class="ts" x="524" y="92" text-anchor="middle">query</text>
+  <g class="c-purple"><rect x="550" y="78" width="100" height="44" rx="8" stroke-width="0.5"/><text class="th" x="600" y="100" text-anchor="middle" dominant-baseline="central">Postgres</text></g>
+  </svg>
+  <div class="row-item"><div class="icon-dot g"></div><p><strong>Key insight:</strong> the expensive part (fork a process) happens once at startup. Requests pay ~0ms to borrow an already-warm connection.</p></div>
+  <div class="row-item"><div class="icon-dot a"></div><p><strong>The bottleneck is intentional:</strong> if all connections are in use, new requests queue. This is the system working correctly — capping how many real Postgres processes ever exist.</p></div>
+</div>
+
+<div class="slide" id="s3">
+  <div class="tag">lesson 4 — two kinds of pooling</div>
+  <h2>In-process vs external pooling</h2>
+  <div class="sub">The distinction that separates senior from mid-level thinking.</div>
+  <div class="row-item"><div class="icon-dot a"></div><p><strong>In-process (pg.Pool, HikariCP, SQLAlchemy):</strong> the pool lives inside your app. Works great for a single instance. Trap: 20 app instances × 20 pool size = 400 connections demanded against a 100-connection DB.</p></div>
+  <div class="row-item"><div class="icon-dot g"></div><p><strong>External (PgBouncer, RDS Proxy):</strong> a separate process sits between your app and Postgres. Multiplexes 400 app connections down to 25 real Postgres connections. Decouples "what the app thinks" from "what the DB pays for."</p></div>
+  <div class="key-box" style="margin-top:10px"><p><strong>PgBouncer modes — know the tradeoffs:</strong></p>
+  <table class="cfg" style="margin-top:8px">
+    <tr><td>Session</td><td>Connection returned when client disconnects. Safest, lowest reuse.</td></tr>
+    <tr><td>Transaction</td><td>Returned after each transaction. Best balance — most common choice.</td></tr>
+    <tr><td>Statement</td><td>Returned after every statement. Max reuse, but breaks prepared statements, SET, temp tables, LISTEN.</td></tr>
+  </table>
+  </div>
+</div>
+
+<div class="slide" id="s4">
+  <div class="tag">lesson 5 — keep connections alive</div>
+  <h2>Three problems, three defenses</h2>
+  <div class="sub">Keeping connections alive splits into three separate problems — each has its own fix.</div>
+  <div class="row-item"><div class="icon-dot g"></div><p><strong>Keep the pool populated:</strong> set a <code>min</code> value (e.g. 2–5) so the pool always holds a few warm connections ready, even during quiet periods.</p></div>
+  <div class="row-item"><div class="icon-dot g"></div><p><strong>Keep each connection healthy:</strong> enable <code>isValid()</code> or a <code>validationQuery: 'SELECT 1'</code> so a borrowed connection is verified before use, not trusted blindly.</p></div>
+  <div class="row-item"><div class="icon-dot g"></div><p><strong>Stop silent death from middleboxes:</strong> firewalls and load balancers kill idle TCP connections silently. Enable TCP keepalives (<code>keepAlive: true</code> on the client, <code>tcp_keepalives_idle</code> on the server) to send tiny keep-alive pings.</p></div>
+  <div class="key-box"><p><strong>The most important trick — maxLifetime:</strong> set it shorter than any external timeout (firewall, load balancer, DB). You retire connections on your own schedule before anything else gets the chance to kill them. That's the whole secret.</p></div>
+  <div class="grid2">
+    <div class="card"><div class="label">Typical config values</div>
+    <div style="margin-top:4px"><span class="chip">min: 2–5</span><span class="chip">max: 10–20</span><span class="chip">maxLifetime: 30min</span><span class="chip">idleTimeout: 10min</span><span class="chip">keepAlive: true</span></div></div>
+    <div class="card"><div class="label">Layer that kills connections silently</div>
+    <div style="margin-top:4px"><span class="chip bad">NAT gateway</span><span class="chip bad">Cloud LB</span><span class="chip bad">Firewall</span><span class="chip bad">DB restart</span></div></div>
+  </div>
+</div>
+
+<div class="slide" id="s5">
+  <div class="tag">lesson 6 — your codebase responsibility</div>
+  <h2>What you actually write vs configure</h2>
+  <div class="sub">Almost everything is configuration. Your one coding job is: create one pool at startup, reuse it everywhere.</div>
+  <div class="row-item"><div class="icon-dot r"></div><p><strong>Wrong — never do this:</strong> creating a new connection or pool per request. This completely defeats pooling — you're back to hiring a waiter per customer.</p></div>
+  <div class="row-item"><div class="icon-dot g"></div><p><strong>Right — one pool, created once at startup:</strong></p></div>
+  <div class="key-box" style="font-family:var(--font-mono);font-size:12px;line-height:1.7;color:var(--color-text-secondary)">
+    <span style="color:var(--color-text-tertiary)">// created ONCE at module load — never inside a request handler</span><br>
+    const pool = new Pool({<br>
+    &nbsp;&nbsp;min: 2, max: 10,<br>
+    &nbsp;&nbsp;idleTimeoutMillis: 30000,<br>
+    &nbsp;&nbsp;maxLifetimeSeconds: 1800,<br>
+    &nbsp;&nbsp;keepAlive: <span style="color:var(--color-text-success)">true</span><br>
+    });<br><br>
+    <span style="color:var(--color-text-tertiary)">// everywhere else: just borrow and return</span><br>
+    const result = await pool.query(<span style="color:var(--color-text-info)">'SELECT ...'</span>);
+  </div>
+  <table class="cfg" style="margin-top:10px">
+    <tr><td>Create one shared pool</td><td><span class="chip good">your code</span> most important thing</td></tr>
+    <tr><td>min, max, timeouts, keepAlive</td><td><span class="chip warn">config flags</span> passed to the pool</td></tr>
+    <tr><td>SELECT 1 health check</td><td><span class="chip warn">config flag</span> often automatic</td></tr>
+    <tr><td>TCP keepalives, PgBouncer</td><td><span class="chip">infrastructure</span> not application code</td></tr>
+  </table>
+</div>
+
+</div>
+<script>
+let cur=0;const total=6;
+function go(n){document.querySelectorAll('.slide').forEach((s,i)=>{s.classList.toggle('active',i===n)});document.querySelectorAll('.dot').forEach((d,i)=>{d.classList.toggle('active',i===n)});document.getElementById('ctr').textContent=(n+1)+' / '+total;cur=n}
+function next(){go((cur+1)%total)}
+function prev(){go((cur-1+total)%total)}
+</script>
